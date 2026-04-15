@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Chasseur Auto</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --black: #0d0d0d;
+    --dark: #141414;
+    --panel: #1a1a1a;
+    --border: #2a2a2a;
+    --white: #f0ece4;
+    --gold: #c9a84c;
+    --gold-dark: #a8893a;
+    --gray: #666;
+    --green: #27ae60;
+    --red: #e74c3c;
+    --blue: #3498db;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--black); color: var(--white); min-height: 100vh; }
+
+  /* LOGIN */
+  .login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .login-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 48px 40px;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+  }
+
+  .login-box .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 4px;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .login-box .sub {
+    font-size: 0.78rem;
+    color: var(--gray);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 36px;
+  }
+
+  .login-box input {
+    width: 100%;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 13px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--white);
+    outline: none;
+    text-align: center;
+    letter-spacing: 4px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .login-box input:focus { border-color: var(--gold); }
+
+  .login-btn {
+    width: 100%;
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 3px;
+    padding: 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .login-btn:hover { background: var(--gold-dark); }
+  .login-error { color: var(--red); font-size: 0.82rem; margin-top: 12px; }
+
+  /* DASHBOARD */
+  .dashboard { display: none; }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .topbar .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    color: var(--gold);
+  }
+
+  .topbar .logo span { color: var(--white); }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .badge-live {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+
+  .badge-live::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .logout-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--gray);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .logout-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* CONTENT */
+  .content { padding: 32px; max-width: 1200px; margin: 0 auto; }
+
+  /* STATS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--gold);
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: 10px;
+  }
+
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .stat-sub {
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-top: 6px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    background: none;
+    border: none;
+    color: var(--gray);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 12px 20px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--white); }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-header h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .filter-btn {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--gray);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover, .filter-btn.active { background: var(--gold); border-color: var(--gold); color: var(--black); }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  th {
+    text-align: left;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray);
+    padding: 12px 20px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  td {
+    padding: 14px 20px;
+    font-size: 0.88rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .status-nouveau { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .status-en-cours { background: rgba(52,152,219,0.15); color: var(--blue); }
+  .status-propose { background: rgba(39,174,96,0.15); color: var(--green); }
+  .status-cloture { background: rgba(255,255,255,0.06); color: var(--gray); }
+
+  .btn-view {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--gray);
+    font-size: 0.75rem;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+  }
+
+  .btn-view:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-head {
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+  }
+
+  .modal-head h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--gray);
+    font-size: 1.4rem;
+    cursor: pointer;
+    padding: 4px;
+    transition: color 0.15s;
+  }
+
+  .modal-close:hover { color: var(--white); }
+
+  .modal-body { padding: 24px 28px; }
+
+  .detail-section { margin-bottom: 24px; }
+
+  .detail-label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .detail-item { background: var(--dark); border-radius: 6px; padding: 10px 14px; }
+
+  .detail-item .key { font-size: 0.68rem; color: var(--gray); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
+  .detail-item .val { font-size: 0.9rem; font-weight: 600; }
+
+  .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .detail-tag {
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.2);
+    color: var(--gold);
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  .notes-box {
+    background: var(--dark);
+    border-radius: 6px;
+    padding: 14px;
+    font-size: 0.88rem;
+    color: #ccc;
+    line-height: 1.6;
+    font-style: italic;
+  }
+
+  .status-select {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .status-select:focus { border-color: var(--gold); }
+
+  /* VISITES */
+  .visite-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.85rem;
+  }
+
+  .visite-row:last-child { border-bottom: none; }
+
+  .visite-date { color: var(--gray); font-size: 0.78rem; }
+
+  /* EMPTY */
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--gray);
+  }
+
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .content { padding: 20px 16px; }
+    .topbar { padding: 0 16px; }
+    td, th { padding: 10px 12px; }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="logo">CHASSEUR AUTO</div>
+    <div class="sub">Accès administrateur</div>
+    <input type="password" id="pwd-input" placeholder="••••••••" onkeydown="if(event.key==='Enter') login()">
+    <button class="login-btn" onclick="login()">ACCÉDER</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+
+  <div class="topbar">
+    <div class="logo">CHASSEUR<span>AUTO</span></div>
+    <div class="topbar-right">
+      <div class="badge-live">En ligne</div>
+      <button class="logout-btn" onclick="logout()">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Demandes totales</div>
+        <div class="stat-val" id="stat-total">—</div>
+        <div class="stat-sub">depuis le début</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Nouvelles demandes</div>
+        <div class="stat-val" id="stat-new">—</div>
+        <div class="stat-sub">à traiter</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">En cours</div>
+        <div class="stat-val" id="stat-encours">—</div>
+        <div class="stat-sub">recherche active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Visites du site</div>
+        <div class="stat-val" id="stat-visites">—</div>
+        <div class="stat-sub">total</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('demandes', this)">Demandes clients</button>
+      <button class="tab" onclick="switchTab('visites', this)">Visites du site</button>
+    </div>
+
+    <!-- DEMANDES TAB -->
+    <div id="tab-demandes">
+      <div class="table-wrap">
+        <div class="table-header">
+          <h3>Demandes clients</h3>
+          <div class="filter-row">
+            <button class="filter-btn active" onclick="filterDemandes('all', this)">Toutes</button>
+            <button class="filter-btn" onclick="filterDemandes('nouveau', this)">Nouvelles</button>
+            <button class="filter-btn" onclick="filterDemandes('en-cours', this)">En cours</button>
+            <button class="filter-btn" onclick="filterDemandes('propose', this)">Proposé</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Véhicule recherché</th>
+              <th>Budget</th>
+              <th>Délai</th>
+              <th>Statut</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="demandes-tbody">
+            <tr><td colspan="7"><div class="empty-state"><div class="icon">⏳</div>Chargement...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VISITES TAB -->
+    <div id="tab-visites" style="display:none;">
+      <div class="table-wrap">
+        <div class="table-header">
+          <h3>Visites du site</h3>
+        </div>
+        <div style="padding: 8px 24px 16px;" id="visites-list">
+          <div class="empty-state"><div class="icon">⏳</div>Chargement...</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL DÉTAIL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">Détail demande</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://lqxmiabzelrvxoaqsluk.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxeG1pYWJ6ZWxydnhvYXFzbHVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNTAzNzIsImV4cCI6MjA5MTgyNjM3Mn0.3CmcJ6ADWUPFz9S4ObgJd5Ir_BuYpQR8D5lMC0c7UPQ';
+  const ADMIN_PASSWORD = 'chasseur2025';
+
+  const { createClient } = supabase;
+  const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let allDemandes = [];
+  let currentFilter = 'all';
+
+  // LOGIN
+  function login() {
+    const pwd = document.getElementById('pwd-input').value;
+    if (pwd === ADMIN_PASSWORD) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      loadAll();
+    } else {
+      document.getElementById('login-error').textContent = 'Mot de passe incorrect.';
+    }
+  }
+
+  function logout() {
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('pwd-input').value = '';
+  }
+
+  // LOAD DATA
+  async function loadAll() {
+    await Promise.all([loadDemandes(), loadVisites()]);
+  }
+
+  async function loadDemandes() {
+    const { data, error } = await db.from('demandes').select('*').order('created_at', { ascending: false });
+    if (error) { console.error(error); return; }
+    allDemandes = data || [];
+    renderStats();
+    renderDemandes(allDemandes);
+  }
+
+  async function loadVisites() {
+    const { data, error } = await db.from('visites').select('*').order('timestamp', { ascending: false }).limit(100);
+    if (error) return;
+
+    document.getElementById('stat-visites').textContent = data.length;
+
+    const list = document.getElementById('visites-list');
+    if (!data.length) {
+      list.innerHTML = '<div class="empty-state"><div class="icon">👁</div>Aucune visite enregistrée</div>';
+      return;
+    }
+
+    list.innerHTML = data.map(v => `
+      <div class="visite-row">
+        <div>
+          <div style="font-weight:500;">${v.page || 'formulaire'}</div>
+          <div class="visite-date">${v.referrer || 'direct'}</div>
+        </div>
+        <div class="visite-date">${formatDate(v.timestamp)}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderStats() {
+    document.getElementById('stat-total').textContent = allDemandes.length;
+    document.getElementById('stat-new').textContent = allDemandes.filter(d => d.statut === 'nouveau').length;
+    document.getElementById('stat-encours').textContent = allDemandes.filter(d => d.statut === 'en-cours').length;
+  }
+
+  function renderDemandes(data) {
+    const tbody = document.getElementById('demandes-tbody');
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">📭</div>Aucune demande</div></td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = data.map(d => `
+      <tr>
+        <td>
+          <div style="font-weight:700;">${d.nom}</div>
+          <div style="font-size:0.78rem;color:#666;">${d.tel}</div>
+        </td>
+        <td>
+          <div style="font-weight:600;">${[d.marque, d.modele].filter(Boolean).join(' ') || d.carrosserie || '—'}</div>
+          <div style="font-size:0.78rem;color:#666;">${[d.motorisation, d.boite].filter(Boolean).join(' · ') || ''}</div>
+        </td>
+        <td style="font-weight:700;color:var(--gold);">${d.budget ? d.budget.toLocaleString('fr-FR') + ' €' : '—'}</td>
+        <td style="font-size:0.82rem;color:#888;">${d.delai || '—'}</td>
+        <td><span class="status-badge status-${d.statut || 'nouveau'}">${d.statut || 'nouveau'}</span></td>
+        <td style="font-size:0.78rem;color:#666;">${formatDate(d.created_at)}</td>
+        <td><button class="btn-view" onclick="openModal(${d.id})">Voir →</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function filterDemandes(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filtered = filter === 'all' ? allDemandes : allDemandes.filter(d => d.statut === filter);
+    renderDemandes(filtered);
+  }
+
+  // MODAL
+  function openModal(id) {
+    const d = allDemandes.find(x => x.id === id);
+    if (!d) return;
+
+    document.getElementById('modal-title').textContent = d.nom;
+
+    document.getElementById('modal-body').innerHTML = `
+      <div class="detail-section">
+        <div class="detail-label">Coordonnées</div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="key">Téléphone</div><div class="val">${d.tel}</div></div>
+          <div class="detail-item"><div class="key">Email</div><div class="val">${d.email || '—'}</div></div>
+          <div class="detail-item"><div class="key">Ville</div><div class="val">${d.ville || '—'}</div></div>
+          <div class="detail-item"><div class="key">Date demande</div><div class="val">${formatDate(d.created_at)}</div></div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-label">Véhicule recherché</div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="key">Carrosserie</div><div class="val">${d.carrosserie || '—'}</div></div>
+          <div class="detail-item"><div class="key">Marque / Modèle</div><div class="val">${[d.marque, d.modele].filter(Boolean).join(' ') || '—'}</div></div>
+          <div class="detail-item"><div class="key">Motorisation</div><div class="val">${d.motorisation || '—'}</div></div>
+          <div class="detail-item"><div class="key">Boîte</div><div class="val">${d.boite || '—'}</div></div>
+          <div class="detail-item"><div class="key">Année min.</div><div class="val">${d.annee_min || '—'}</div></div>
+          <div class="detail-item"><div class="key">Km max.</div><div class="val">${d.km_max ? parseInt(d.km_max).toLocaleString('fr-FR') + ' km' : '—'}</div></div>
+          <div class="detail-item"><div class="key">Couleur</div><div class="val">${d.couleur || '—'}</div></div>
+          <div class="detail-item"><div class="key">Budget</div><div class="val" style="color:var(--gold)">${d.budget ? d.budget.toLocaleString('fr-FR') + ' €' : '—'}</div></div>
+        </div>
+      </div>
+
+      ${d.options && d.options.length ? `
+      <div class="detail-section">
+        <div class="detail-label">Options souhaitées</div>
+        <div class="detail-tags">${d.options.map(o => `<span class="detail-tag">${o}</span>`).join('')}</div>
+      </div>` : ''}
+
+      <div class="detail-section">
+        <div class="detail-label">Contexte</div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="key">Usage</div><div class="val">${d.usage || '—'}</div></div>
+          <div class="detail-item"><div class="key">Délai</div><div class="val">${d.delai || '—'}</div></div>
+        </div>
+      </div>
+
+      ${d.notes ? `
+      <div class="detail-section">
+        <div class="detail-label">Notes client</div>
+        <div class="notes-box">"${d.notes}"</div>
+      </div>` : ''}
+
+      <div class="detail-section">
+        <div class="detail-label">Changer le statut</div>
+        <select class="status-select" onchange="updateStatut(${d.id}, this.value)">
+          <option value="nouveau" ${d.statut==='nouveau'?'selected':''}>🟡 Nouveau</option>
+          <option value="en-cours" ${d.statut==='en-cours'?'selected':''}>🔵 En cours</option>
+          <option value="propose" ${d.statut==='propose'?'selected':''}>🟢 Proposé</option>
+          <option value="cloture" ${d.statut==='cloture'?'selected':''}>⚫ Clôturé</option>
+        </select>
+      </div>
+    `;
+
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+  }
+
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  async function updateStatut(id, statut) {
+    const { error } = await db.from('demandes').update({ statut }).eq('id', id);
+    if (!error) {
+      const d = allDemandes.find(x => x.id === id);
+      if (d) d.statut = statut;
+      renderStats();
+      renderDemandes(currentFilter === 'all' ? allDemandes : allDemandes.filter(d => d.statut === currentFilter));
+    }
+  }
+
+  // TABS
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-demandes').style.display = tab === 'demandes' ? 'block' : 'none';
+    document.getElementById('tab-visites').style.display = tab === 'visites' ? 'block' : 'none';
+  }
+
+  // UTILS
+  function formatDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+</script>
+</body>
+</html>

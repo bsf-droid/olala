@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chasseur Auto — Trouvez votre véhicule idéal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --black: #0d0d0d;
+    --white: #f4f1ec;
+    --cream: #ede8df;
+    --gold: #c9a84c;
+    --gold-dark: #a8893a;
+    --gray: #6e6860;
+    --border: #d8d2c8;
+    --red: #c0392b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    min-height: 100vh;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 40px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(201,168,76,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-label {
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.2s;
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 12vw, 9rem);
+    line-height: 0.92;
+    letter-spacing: 3px;
+    color: var(--white);
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.4s;
+  }
+
+  .hero h1 span { color: var(--gold); }
+
+  .hero-sub {
+    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+    font-weight: 300;
+    color: #888;
+    max-width: 480px;
+    margin: 24px auto 0;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.6s;
+  }
+
+  .hero-cta {
+    margin-top: 40px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.8s;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 3px;
+    padding: 16px 48px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-gold:hover {
+    background: var(--gold-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(201,168,76,0.25);
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #444;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 1.2s;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.2); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* HOW IT WORKS */
+  .section-how {
+    background: var(--white);
+    color: var(--black);
+    padding: 80px 40px;
+  }
+
+  .section-how .eyebrow {
+    text-align: center;
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .section-how h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 6vw, 4rem);
+    text-align: center;
+    letter-spacing: 2px;
+    margin-bottom: 56px;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 32px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .step {
+    text-align: center;
+    padding: 32px 24px;
+  }
+
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+
+  .step h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .step p {
+    font-size: 0.88rem;
+    color: var(--gray);
+    line-height: 1.6;
+  }
+
+  /* FORM SECTION */
+  .section-form {
+    background: var(--cream);
+    color: var(--black);
+    padding: 80px 40px;
+  }
+
+  .form-wrap {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  .form-wrap .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .form-wrap h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    letter-spacing: 2px;
+    margin-bottom: 40px;
+  }
+
+  .form-section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    border-left: 4px solid var(--gold);
+    padding-left: 12px;
+    margin: 36px 0 20px;
+    color: var(--black);
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-grid.one { grid-template-columns: 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  .field label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+
+  .field label .req { color: var(--gold-dark); }
+
+  .field input, .field select, .field textarea {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--black);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+  }
+
+  .field textarea { resize: vertical; min-height: 90px; }
+
+  /* CHECKBOX PILLS */
+  .pill-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill {
+    padding: 7px 16px;
+    border-radius: 100px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .pill:hover { border-color: var(--gold); }
+  .pill.on { background: var(--black); border-color: var(--black); color: #fff; }
+
+  /* BUDGET */
+  .budget-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    color: var(--gold-dark);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 3px solid var(--black);
+    box-shadow: 0 0 0 2px var(--gold);
+  }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+  /* SUBMIT */
+  .submit-zone { margin-top: 40px; }
+
+  .btn-submit {
+    background: var(--black);
+    color: var(--white);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    padding: 18px 56px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-submit:hover {
+    background: var(--gold);
+    color: var(--black);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+  }
+
+  .btn-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* SUCCESS */
+  .success-screen {
+    display: none;
+    text-align: center;
+    padding: 80px 24px;
+  }
+
+  .success-screen .icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+  }
+
+  .success-screen h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+
+  .success-screen p {
+    color: var(--gray);
+    font-size: 0.95rem;
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--black);
+    color: #444;
+    text-align: center;
+    padding: 32px;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .section-how, .section-form { padding: 60px 20px; }
+    .form-grid, .form-grid.three { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-label">Mandataire automobile — France</div>
+  <h1>VOTRE<br><span>CHASSEUR</span><br>AUTO</h1>
+  <p class="hero-sub">Décrivez le véhicule de vos rêves. Je cherche, je négocie, je livre. Vous n'avez rien à faire.</p>
+  <div class="hero-cta">
+    <a href="#formulaire" class="btn-gold">Déposer ma demande</a>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Découvrir</span>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section-how">
+  <div class="eyebrow">Comment ça marche</div>
+  <h2>Simple. Rapide. Efficace.</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <h3>Vous décrivez</h3>
+      <p>Remplissez le formulaire avec vos critères : modèle, budget, état, options.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <h3>Je cherche</h3>
+      <p>Je parcours le marché, j'inspecte les véhicules et je négocie les prix pour vous.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <h3>Je propose</h3>
+      <p>Je vous envoie 2 à 3 véhicules sélectionnés avec mon avis honnête sur chacun.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <h3>Je livre</h3>
+      <p>Vous validez, je finalise l'achat et livre le véhicule directement chez vous.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FORM -->
+<section class="section-form" id="formulaire">
+  <div class="form-wrap">
+    <div class="eyebrow">Étape 1 — Votre demande</div>
+    <h2>CAHIER DES<br>CHARGES</h2>
+
+    <div id="form-content">
+
+      <!-- COORDONNÉES -->
+      <div class="form-section-title">Vos coordonnées</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Prénom & Nom <span class="req">*</span></label>
+          <input type="text" id="nom" placeholder="Marie Dupont">
+        </div>
+        <div class="field">
+          <label>Téléphone <span class="req">*</span></label>
+          <input type="tel" id="tel" placeholder="06 XX XX XX XX">
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="email" placeholder="marie@email.com">
+        </div>
+        <div class="field">
+          <label>Ville / Code postal</label>
+          <input type="text" id="ville" placeholder="Paris — 75000">
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- VÉHICULE -->
+      <div class="form-section-title">Le véhicule recherché</div>
+      <div class="form-grid three">
+        <div class="field">
+          <label>Type de carrosserie <span class="req">*</span></label>
+          <select id="carrosserie">
+            <option value="">— Choisir —</option>
+            <option>Berline</option>
+            <option>Break</option>
+            <option>SUV / Crossover</option>
+            <option>Citadine</option>
+            <option>Monospace / Van</option>
+            <option>Coupé / Cabriolet</option>
+            <option>Utilitaire</option>
+            <option>Peu importe</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Marque(s) souhaitée(s)</label>
+          <input type="text" id="marque" placeholder="ex. VW, Renault, Toyota...">
+        </div>
+        <div class="field">
+          <label>Modèle précis</label>
+          <input type="text" id="modele" placeholder="ex. Golf, Clio, Yaris...">
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="form-grid three">
+        <div class="field">
+          <label>Motorisation</label>
+          <select id="motorisation">
+            <option value="">— Choisir —</option>
+            <option>Essence</option>
+            <option>Diesel</option>
+            <option>Hybride</option>
+            <option>Électrique</option>
+            <option>Peu importe</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Boîte de vitesses</label>
+          <select id="boite">
+            <option value="">— Choisir —</option>
+            <option>Manuelle</option>
+            <option>Automatique</option>
+            <option>Peu importe</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Année minimum</label>
+          <input type="number" id="annee" placeholder="ex. 2018">
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Kilométrage maximum</label>
+          <input type="number" id="km" placeholder="ex. 80 000">
+        </div>
+        <div class="field">
+          <label>Couleur(s) souhaitée(s)</label>
+          <input type="text" id="couleur" placeholder="ex. Blanc, Noir, Gris...">
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- OPTIONS -->
+      <div class="form-section-title">Options souhaitées</div>
+      <div class="pill-grid" id="options-grid"></div>
+
+      <hr class="divider">
+
+      <!-- BUDGET -->
+      <div class="form-section-title">Budget maximum</div>
+      <div class="budget-val" id="budget-label">15 000 €</div>
+      <input type="range" id="budget-slider" min="2000" max="80000" step="500" value="15000" oninput="updateBudget(this.value)">
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--gray);margin-top:6px;"><span>2 000 €</span><span>80 000 €</span></div>
+
+      <hr class="divider">
+
+      <!-- NOTES -->
+      <div class="form-section-title">Informations complémentaires</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Utilisation prévue</label>
+          <select id="usage">
+            <option value="">— Choisir —</option>
+            <option>Trajet domicile-travail</option>
+            <option>Autoroute / Longs trajets</option>
+            <option>Usage urbain exclusif</option>
+            <option>Usage mixte</option>
+            <option>Transport famille / enfants</option>
+            <option>Usage professionnel</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Délai souhaité</label>
+          <select id="delai">
+            <option value="">— Choisir —</option>
+            <option>Urgent (moins de 2 semaines)</option>
+            <option>1 mois</option>
+            <option>1 à 2 mois</option>
+            <option>Pas pressé</option>
+          </select>
+        </div>
+      </div>
+      <div style="height:14px"></div>
+      <div class="form-grid one">
+        <div class="field">
+          <label>Notes & contraintes particulières</label>
+          <textarea id="notes" placeholder="Premier véhicule, permis récent, problème de dos, remorquage, garage bas de plafond..."></textarea>
+        </div>
+      </div>
+
+      <div class="submit-zone">
+        <button class="btn-submit" id="submit-btn" onclick="submitForm()">
+          <span id="btn-text">Envoyer ma demande</span>
+        </button>
+        <div style="margin-top:12px;font-size:0.78rem;color:var(--gray);">Vos données sont utilisées uniquement pour traiter votre demande.</div>
+      </div>
+
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="success-screen" id="success-screen">
+      <div class="icon">✅</div>
+      <h3>DEMANDE ENVOYÉE !</h3>
+      <p>Merci. J'ai bien reçu votre cahier des charges et je me mets à la recherche. Vous serez contacté(e) dès que j'ai des propositions sérieuses à vous soumettre.</p>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  © 2025 Chasseur Auto — Mandataire automobile indépendant
+</footer>
+
+<script>
+  const SUPABASE_URL = 'https://lqxmiabzelrvxoaqsluk.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxeG1pYWJ6ZWxydnhvYXFzbHVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNTAzNzIsImV4cCI6MjA5MTgyNjM3Mn0.3CmcJ6ADWUPFz9S4ObgJd5Ir_BuYpQR8D5lMC0c7UPQ';
+  const { createClient } = supabase;
+  const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Track visit
+  async function trackVisit() {
+    try {
+      await db.from('visites').insert([{
+        page: 'formulaire',
+        user_agent: navigator.userAgent,
+        referrer: document.referrer || 'direct',
+        timestamp: new Date().toISOString()
+      }]);
+    } catch(e) {}
+  }
+  trackVisit();
+
+  // Options
+  const optionsList = [
+    'GPS / Navigation', 'Caméra de recul', 'Régulateur de vitesse', 'Climatisation auto',
+    'Toit ouvrant', 'Sièges chauffants', 'CarPlay / Android Auto',
+    'Attelage', 'Jantes alliage', 'Aide au stationnement',
+    'Bluetooth', '7 places', 'Hayon électrique', 'Démarrage sans clé'
+  ];
+
+  const grid = document.getElementById('options-grid');
+  optionsList.forEach(opt => {
+    const el = document.createElement('div');
+    el.className = 'pill';
+    el.textContent = opt;
+    el.onclick = () => el.classList.toggle('on');
+    grid.appendChild(el);
+  });
+
+  function updateBudget(val) {
+    document.getElementById('budget-label').textContent = parseInt(val).toLocaleString('fr-FR') + ' €';
+  }
+
+  async function submitForm() {
+    const nom = document.getElementById('nom').value.trim();
+    const tel = document.getElementById('tel').value.trim();
+    if (!nom || !tel) {
+      alert('Merci de renseigner votre nom et téléphone.');
+      return;
+    }
+
+    const btn = document.getElementById('submit-btn');
+    document.getElementById('btn-text').textContent = 'Envoi en cours...';
+    btn.disabled = true;
+
+    const options = [...document.querySelectorAll('.pill.on')].map(p => p.textContent);
+
+    const data = {
+      nom,
+      tel,
+      email: document.getElementById('email').value,
+      ville: document.getElementById('ville').value,
+      carrosserie: document.getElementById('carrosserie').value,
+      marque: document.getElementById('marque').value,
+      modele: document.getElementById('modele').value,
+      motorisation: document.getElementById('motorisation').value,
+      boite: document.getElementById('boite').value,
+      annee_min: document.getElementById('annee').value || null,
+      km_max: document.getElementById('km').value || null,
+      couleur: document.getElementById('couleur').value,
+      budget: parseInt(document.getElementById('budget-slider').value),
+      options: options,
+      usage: document.getElementById('usage').value,
+      delai: document.getElementById('delai').value,
+      notes: document.getElementById('notes').value,
+      statut: 'nouveau',
+      created_at: new Date().toISOString()
+    };
+
+    try {
+      const { error } = await db.from('demandes').insert([data]);
+      if (error) throw error;
+      document.getElementById('form-content').style.display = 'none';
+      document.getElementById('success-screen').style.display = 'block';
+    } catch(e) {
+      alert('Erreur lors de l\'envoi. Veuillez réessayer ou nous contacter directement.');
+      document.getElementById('btn-text').textContent = 'Envoyer ma demande';
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
